@@ -1,0 +1,20 @@
+# Circle
+
+Social app: posts, reels and chat, shared with the circles you choose.
+
+Stack: Next.js, Supabase (auth, database, realtime), Cloudinary (media), Vercel.
+
+## Setup
+
+1. Create a new Supabase project and run `supabase/migrations/0001_profiles.sql`.
+2. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+3. `npm install && npm run dev`
+
+## Phases
+
+1. Signup, login, profile (this one)
+2. Posts, likes, comments, follow
+3. Reels (Cloudinary)
+4. One-to-one and group chat
+5. Circles, mood filter, notifications
+6. Safety and launch
