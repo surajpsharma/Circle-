@@ -20,7 +20,7 @@ export default function Login() {
     });
     setBusy(false);
     if (error) setMsg(error.message);
-    else router.push("/profile");
+    else router.push("/feed");
   }
 
   return (

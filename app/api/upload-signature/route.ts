@@ -1,0 +1,32 @@
+import { createHash } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+export async function POST(req: Request) {
+  const token = req.headers.get("authorization")?.replace("Bearer ", "");
+  if (!token) return Response.json({ error: "Please log in." }, { status: 401 });
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+  );
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) return Response.json({ error: "Please log in." }, { status: 401 });
+
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    return Response.json({ error: "Photo uploads are not set up yet." }, { status: 503 });
+  }
+
+  const params: Record<string, string> = {
+    allowed_formats: "jpg,jpeg,png,webp",
+    folder: `circle/${data.user.id}`,
+    timestamp: String(Math.floor(Date.now() / 1000)),
+  };
+  const toSign = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join("&");
+  const signature = createHash("sha1").update(toSign + CLOUDINARY_API_SECRET).digest("hex");
+
+  return Response.json({
+    uploadUrl: `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    fields: { ...params, api_key: CLOUDINARY_API_KEY, signature },
+  });
+}

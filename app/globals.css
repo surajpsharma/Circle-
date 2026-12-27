@@ -10,3 +10,13 @@ input, textarea, button { font: inherit; padding: 12px; border-radius: 12px; bor
 button { background: var(--accent); color: #fff; border: 0; cursor: pointer; font-weight: 600; }
 button:disabled { opacity: .6; }
 .msg { color: #d97706; }
+.links { display: flex; gap: 14px; }
+.tabs, .actions, .row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+button.ghost { background: transparent; color: inherit; border: 1px solid #8886; }
+article { margin: 0 0 28px; padding-bottom: 20px; border-bottom: 1px solid #8884; }
+article img { display: block; width: 100%; border-radius: 16px; margin: 8px 0; }
+.comment { margin: 6px 0; }
+.search { width: 100%; }
+.person { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+.end { text-align: center; opacity: .7; }

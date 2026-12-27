@@ -9,7 +9,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <nav>
           <Link href="/" className="logo">Circle</Link>
-          <Link href="/profile">Profile</Link>
+          <div className="links">
+            <Link href="/feed">Feed</Link>
+            <Link href="/new">Post</Link>
+            <Link href="/people">People</Link>
+            <Link href="/profile">Profile</Link>
+          </div>
         </nav>
         <main>{children}</main>
       </body>

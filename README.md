@@ -8,7 +8,9 @@ Stack: Next.js, Supabase (auth, database, realtime), Cloudinary (media), Vercel.
 
 1. Create a new Supabase project and run `supabase/migrations/0001_profiles.sql`.
 2. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
-3. `npm install && npm run dev`
+3. Run `supabase/migrations/0002_posts.sql`.
+4. Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (server only).
+5. `npm install && npm run dev`
 
 ## Phases
 
