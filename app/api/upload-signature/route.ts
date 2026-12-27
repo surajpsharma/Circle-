@@ -12,7 +12,11 @@ export async function POST(req: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) return Response.json({ error: "Please log in." }, { status: 401 });
 
-  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  // Pasted values often carry stray spaces or quotes, which break the signature.
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "");
+  const CLOUDINARY_CLOUD_NAME = clean(process.env.CLOUDINARY_CLOUD_NAME);
+  const CLOUDINARY_API_KEY = clean(process.env.CLOUDINARY_API_KEY);
+  const CLOUDINARY_API_SECRET = clean(process.env.CLOUDINARY_API_SECRET);
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
     return Response.json({ error: "Photo uploads are not set up yet." }, { status: 503 });
   }
