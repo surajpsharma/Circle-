@@ -2,11 +2,13 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Avatar from "@/components/Avatar";
 import { Conversation, CONVERSATION_SELECT, titleOf } from "@/lib/chat";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
 type Person = { id: string; username: string };
+type Summary = { conversation_id: string; last_body: string | null; last_sender: string | null; unread: number };
 
 export default function Chats() {
   const router = useRouter();
@@ -17,6 +19,7 @@ export default function Chats() {
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Person[]>([]);
   const [msg, setMsg] = useState("");
+  const [summaries, setSummaries] = useState<Record<string, Summary>>({});
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -24,12 +27,14 @@ export default function Chats() {
       .select(CONVERSATION_SELECT).order("last_message_at", { ascending: false }).limit(50);
     if (error) setMsg(error.message);
     else setChats(data as unknown as Conversation[]);
+    const { data: rows } = await supabase().rpc("chat_summaries");
+    setSummaries(Object.fromEntries(((rows ?? []) as Summary[]).map((r) => [r.conversation_id, r])));
   }, [userId]);
 
   useEffect(() => {
     load();
     // Refresh the list when a message arrives in any of my chats.
-    const channel = supabase().channel("chat-list")
+    const channel = supabase().channel(`chat-list-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => load())
       .subscribe();
     return () => { supabase().removeChannel(channel); };
@@ -61,7 +66,7 @@ export default function Chats() {
 
   return (
     <>
-      <h1>Chats</h1>
+      <h1>Talk</h1>
       <button onClick={() => setPicking(!picking)}>{picking ? "Close" : "New chat or group"}</button>
       <p className="msg">{msg}</p>
 
@@ -71,7 +76,8 @@ export default function Chats() {
           <input className="search" placeholder="Search username" value={search} onChange={(e) => setSearch(e.target.value)} />
           {people.map((p) => (
             <div key={p.id} className="person">
-              <strong>@{p.username}</strong>
+              <Avatar name={p.username} />
+              <strong className="grow clip">@{p.username}</strong>
               <div className="actions">
                 <button className="ghost" onClick={() => toggle(p)}>{picked.some((x) => x.id === p.id) ? "Added ✓" : "Add"}</button>
                 <button onClick={() => open("start_direct", { other: p.id })}>Message</button>
@@ -88,14 +94,27 @@ export default function Chats() {
         </>
       )}
 
-      {!chats && <p>Loading…</p>}
+      <p />
+      {!chats && <><div className="skeleton small" /><div className="skeleton small" /></>}
       {chats && !chats.length && <p>No chats yet.</p>}
-      {chats && userId && chats.map((c) => (
-        <Link key={c.id} href={`/chat/${c.id}`} className="person chat-item">
-          <strong>{titleOf(c, userId)}</strong>
-          {c.is_group && <span>{c.conversation_members.length} members</span>}
-        </Link>
-      ))}
+      {chats && userId && chats.map((c) => {
+        const info = summaries[c.id];
+        const unread = Number(info?.unread ?? 0);
+        return (
+          <Link key={c.id} href={`/chat/${c.id}`} className="person">
+            <Avatar name={titleOf(c, userId)} size={46} />
+            <div className="grow">
+              <strong>{titleOf(c, userId)}</strong>
+              <span className="muted clip">
+                {info?.last_body
+                  ? `${info.last_sender === userId ? "You: " : ""}${info.last_body}`
+                  : c.is_group ? `${c.conversation_members.length} members` : "Say hello 👋"}
+              </span>
+            </div>
+            {unread > 0 && <i className="badge" style={{ position: "static" }}>{unread}</i>}
+          </Link>
+        );
+      })}
     </>
   );
 }

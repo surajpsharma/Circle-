@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Avatar from "@/components/Avatar";
 import { supabase } from "@/lib/supabase";
 
 type Profile = { id: string; username: string; full_name: string; bio: string };
@@ -43,14 +44,15 @@ export default function ProfilePage() {
 
   return (
     <>
-      <h1>@{profile.username}</h1>
+      <div className="who"><Avatar name={profile.username} size={64} /><h1>@{profile.username}</h1></div>
       <form onSubmit={save}>
         <input name="full_name" placeholder="Full name" maxLength={60} defaultValue={profile.full_name} />
         <textarea name="bio" placeholder="Bio" maxLength={160} rows={3} defaultValue={profile.bio} />
         <button>Save</button>
       </form>
       <p className="msg">{msg}</p>
-      <button onClick={logout}>Log out</button>
+      <p />
+      <button className="ghost" onClick={logout}>Log out</button>
     </>
   );
 }

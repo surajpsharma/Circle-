@@ -1,24 +1,14 @@
 import "./globals.css";
-import Link from "next/link";
+import Shell from "@/components/Shell";
 
 export const metadata = { title: "Circle", description: "Share with the circles you choose" };
+export const viewport = { width: "device-width", initialScale: 1, interactiveWidget: "resizes-content" as const };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <nav>
-          <Link href="/" className="logo">Circle</Link>
-          <div className="links">
-            <Link href="/feed">Feed</Link>
-            <Link href="/reels">Reels</Link>
-            <Link href="/new">Post</Link>
-            <Link href="/chat">Chat</Link>
-            <Link href="/people">People</Link>
-            <Link href="/profile">Profile</Link>
-          </div>
-        </nav>
-        <main>{children}</main>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );

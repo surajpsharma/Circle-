@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
@@ -42,7 +43,8 @@ export default function People() {
       <p className="msg">{msg}</p>
       {people.map((p) => (
         <div key={p.id} className="person">
-          <div><strong>@{p.username}</strong><br />{p.full_name}</div>
+          <Avatar name={p.username} />
+          <div className="grow"><strong>@{p.username}</strong><div className="muted clip">{p.full_name}</div></div>
           <button className={following.has(p.id) ? "ghost" : ""} onClick={() => toggle(p.id)}>
             {following.has(p.id) ? "Following" : "Follow"}
           </button>

@@ -2,11 +2,16 @@ export type Conversation = {
   id: string;
   is_group: boolean;
   name: string | null;
-  conversation_members: { user_id: string; profile: { username: string } }[];
+  conversation_members: {
+    user_id: string;
+    last_delivered_at: string | null;
+    last_read_at: string | null;
+    profile: { username: string };
+  }[];
 };
 
 export const CONVERSATION_SELECT =
-  "id, is_group, name, conversation_members(user_id, profile:profiles!conversation_members_user_id_fkey(username))";
+  "id, is_group, name, conversation_members(user_id, last_delivered_at, last_read_at, profile:profiles!conversation_members_user_id_fkey(username))";
 
 export function titleOf(c: Conversation, userId: string) {
   if (c.is_group) return c.name ?? "Group";
