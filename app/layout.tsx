@@ -13,6 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/feed">Feed</Link>
             <Link href="/reels">Reels</Link>
             <Link href="/new">Post</Link>
+            <Link href="/chat">Chat</Link>
             <Link href="/people">People</Link>
             <Link href="/profile">Profile</Link>
           </div>
