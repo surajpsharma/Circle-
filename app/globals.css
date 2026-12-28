@@ -57,11 +57,6 @@ article video { max-height: 70vh; background: #000; }
 .skeleton.small { height: 70px; border-radius: 22px; }
 @keyframes pulse { to { opacity: .4; } }
 
-.reels { height: calc(100dvh - 160px); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
-.reel { height: 100%; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; scroll-snap-stop: always; }
-.reel video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; border-radius: 28px; }
-.reel-comments { max-height: 40%; overflow-y: auto; }
-
 .room { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; padding: 0 12px calc(10px + env(safe-area-inset-bottom)); }
 main:has(.room) { animation: none; }
 .messages > * { flex-shrink: 0; }
@@ -82,3 +77,43 @@ main:has(.room) { animation: none; }
 .failed { color: var(--warm); background: none; padding: 2px; align-self: flex-end; font-size: .75rem; }
 .typing { color: var(--muted); font-size: .8rem; min-height: 1.2em; padding: 0 4px 4px; }
 .room .row input { border-radius: 99px; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; margin: 0; border: 2px solid var(--card); }
+article .avatar img { display: block; margin: 0; border-radius: 50%; }
+.name { display: block; color: var(--text); font-weight: 700; }
+.chip { display: inline-block; padding: 12px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.actions button, .actions .chip { padding: 9px 13px; }
+.media { position: relative; touch-action: manipulation; }
+.burst { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6rem; color: #fff; text-shadow: 0 0 24px var(--warm); animation: burst .7s ease forwards; pointer-events: none; }
+@keyframes burst { from { transform: scale(.3); opacity: 0; } 40% { transform: scale(1.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.x { padding: 0 8px; }
+.wide-btn { width: 100%; }
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero h1 { margin: 10px 0 0; }
+.hero .clip { max-width: 100%; }
+.bio { white-space: pre-wrap; overflow-wrap: anywhere; }
+.stats { display: flex; gap: 8px; margin: 14px 0; width: 100%; }
+.stats > * { flex: 1; display: grid; padding: 10px 4px; border-radius: 18px; background: var(--bg); color: var(--text); border: 0; font: inherit; }
+.stats span { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.grid a { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; background: var(--card); }
+.grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.grid span { position: absolute; top: 6px; right: 8px; color: #fff; text-shadow: 0 1px 4px #000; }
+.drop { display: grid; place-items: center; min-height: 260px; border: 2px dashed var(--line); border-radius: 28px; background: var(--card); color: var(--muted); text-align: center; overflow: hidden; cursor: pointer; }
+.drop img, .drop video { width: 100%; max-height: 60vh; object-fit: contain; display: block; }
+
+/* Loops fill the whole screen; controls float on the video. */
+main:has(.loops) { animation: none; }
+.loops { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; background: #000; color: #fff; }
+.loop { position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+.loop > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.loop > video.wide { object-fit: contain; }
+.loop-back { position: absolute; inset: -30px; background: center / cover; filter: blur(24px) brightness(.5); }
+.rail { position: absolute; right: 10px; bottom: 100px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rail button { display: grid; justify-items: center; padding: 0; background: none; font-size: .72rem; text-shadow: 0 1px 4px #000; }
+.rail button b { font-size: 1.7rem; line-height: 1.2; }
+.rail button.on { color: var(--warm); }
+.loop-text { position: absolute; left: 14px; right: 74px; bottom: 100px; text-shadow: 0 1px 4px #000; }
+.loop-text a { color: #fff; font-weight: 800; }
+.loop-text p { margin: 6px 0 0; max-height: 4.5em; overflow: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 65%; overflow-y: auto; padding: 14px 14px 90px; border-radius: 28px 28px 0 0; background: var(--card); color: var(--text); }
+.end-card { display: grid; place-content: center; text-align: center; }

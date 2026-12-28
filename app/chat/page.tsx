@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Avatar from "@/components/Avatar";
-import { Conversation, CONVERSATION_SELECT, titleOf } from "@/lib/chat";
+import { Conversation, CONVERSATION_SELECT, avatarOf, titleOf } from "@/lib/chat";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
@@ -102,7 +102,7 @@ export default function Chats() {
         const unread = Number(info?.unread ?? 0);
         return (
           <Link key={c.id} href={`/chat/${c.id}`} className="person">
-            <Avatar name={titleOf(c, userId)} size={46} />
+            <Avatar name={titleOf(c, userId)} url={avatarOf(c, userId)} size={46} />
             <div className="grow">
               <strong>{titleOf(c, userId)}</strong>
               <span className="muted clip">

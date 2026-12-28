@@ -1,9 +1,10 @@
 "use client";
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import type { Post } from "@/lib/posts";
 
-export default function Comments({ post, onChange, preview = 0 }: { post: Post; onChange: () => Promise<void>; preview?: number }) {
+export default function Comments({ post, userId, onChange, preview = 0 }: { post: Post; userId: string; onChange: () => Promise<void>; preview?: number }) {
   const [msg, setMsg] = useState("");
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,13 +25,23 @@ export default function Comments({ post, onChange, preview = 0 }: { post: Post; 
     await onChange();
   }
 
+  async function remove(id: string) {
+    if (!confirm("Delete your reply?")) return;
+    const { error } = await supabase().from("comments").delete().eq("id", id);
+    if (error) return setMsg(error.message);
+    await onChange();
+  }
+
   return (
     <>
       {shown.length < sorted.length && (
         <button className="link" onClick={() => setAll(true)}>View all {sorted.length} replies</button>
       )}
       {shown.map((c) => (
-        <p key={c.id} className="comment"><strong>@{c.author.username}</strong> {c.body}</p>
+        <p key={c.id} className="comment">
+          <Link href={`/u/${c.author.username}`}><strong>@{c.author.username}</strong></Link> {c.body}
+          {c.user_id === userId && <button className="link x" onClick={() => remove(c.id)} aria-label="Delete reply">✕</button>}
+        </p>
       ))}
       <form className="row" onSubmit={add}>
         <input name="body" placeholder="Say something…" maxLength={500} autoComplete="off" />

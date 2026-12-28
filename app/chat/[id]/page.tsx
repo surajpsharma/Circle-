@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Avatar from "@/components/Avatar";
-import { Conversation, CONVERSATION_SELECT, titleOf } from "@/lib/chat";
+import { Conversation, CONVERSATION_SELECT, avatarOf, titleOf } from "@/lib/chat";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
@@ -164,7 +164,7 @@ export default function ChatRoom() {
     <div className="room">
       <div className="room-head">
         <Link href="/chat" className="back" aria-label="Back">‹</Link>
-        <Avatar name={titleOf(chat, userId)} online={!chat.is_group && here.length > 0} />
+        <Avatar name={titleOf(chat, userId)} url={avatarOf(chat, userId)} online={!chat.is_group && here.length > 0} />
         <div className="grow">
           <strong className="clip">{titleOf(chat, userId)}</strong>
           <div className="muted">{status}</div>

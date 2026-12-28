@@ -32,6 +32,7 @@ export default function Login() {
         <button disabled={busy}>{busy ? "Please wait…" : "Log in"}</button>
       </form>
       <p className="msg">{msg}</p>
+      <p><Link href="/forgot">Forgot password?</Link></p>
       <p>New here? <Link href="/signup">Create account</Link></p>
     </>
   );

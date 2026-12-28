@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Avatar from "./Avatar";
 import { supabase } from "@/lib/supabase";
 
 const TABS = [
@@ -9,7 +10,6 @@ const TABS = [
   { href: "/reels", icon: "∞", label: "Loops" },
   { href: "/new", icon: "＋", label: "Share" },
   { href: "/chat", icon: "❝", label: "Talk" },
-  { href: "/people", icon: "⚇", label: "People" },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -17,6 +17,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
   const inRoom = path.startsWith("/chat/");
+  const immersive = path === "/reels";
+  const [me, setMe] = useState<{ username: string; avatar_url: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!userId) return setMe(null);
+    supabase().from("profiles").select("username, avatar_url").eq("id", userId).single()
+      .then(({ data }) => setMe(data));
+  }, [userId, path]);
 
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((_e, session) => setUserId(session?.user.id ?? null));
@@ -45,10 +53,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {!inRoom && (
+      {!inRoom && !immersive && (
         <header>
           <Link href={userId ? "/feed" : "/"} className="logo">circle</Link>
-          {userId ? <Link href="/profile" className="pill">My profile</Link> : <Link href="/login" className="pill">Log in</Link>}
+          {userId ? (
+            <div className="actions">
+              <Link href="/people" className="pill">⌕ Find</Link>
+              <Link href="/activity" className="pill">✦ Pulse</Link>
+            </div>
+          ) : <Link href="/login" className="pill">Log in</Link>}
         </header>
       )}
       <main>{children}</main>
@@ -61,6 +74,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               {t.href === "/chat" && unread > 0 && <i className="badge">{unread > 99 ? "99+" : unread}</i>}
             </Link>
           ))}
+          {me && (
+            <Link href={`/u/${me.username}`} className={path === `/u/${me.username}` ? "active" : ""}>
+              <Avatar name={me.username} url={me.avatar_url} size={28} />
+              <span>You</span>
+            </Link>
+          )}
         </nav>
       )}
     </>

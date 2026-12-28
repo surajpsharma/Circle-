@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
-type Person = { id: string; username: string; full_name: string };
+type Person = { id: string; username: string; full_name: string; avatar_url: string | null };
 
 export default function People() {
   const userId = useUserId();
@@ -17,7 +18,7 @@ export default function People() {
     if (!userId) return;
     const term = search.toLowerCase().replace(/[^a-z0-9_]/g, "");
     const [list, mine] = await Promise.all([
-      supabase().from("profiles").select("id, username, full_name")
+      supabase().from("profiles").select("id, username, full_name, avatar_url")
         .neq("id", userId).ilike("username", `%${term}%`).order("username").limit(30),
       supabase().from("follows").select("following_id").eq("follower_id", userId),
     ]);
@@ -43,8 +44,8 @@ export default function People() {
       <p className="msg">{msg}</p>
       {people.map((p) => (
         <div key={p.id} className="person">
-          <Avatar name={p.username} />
-          <div className="grow"><strong>@{p.username}</strong><div className="muted clip">{p.full_name}</div></div>
+          <Link href={`/u/${p.username}`}><Avatar name={p.username} url={p.avatar_url} /></Link>
+          <Link href={`/u/${p.username}`} className="grow"><strong className="name">@{p.username}</strong><span className="muted clip">{p.full_name}</span></Link>
           <button className={following.has(p.id) ? "ghost" : ""} onClick={() => toggle(p.id)}>
             {following.has(p.id) ? "Following" : "Follow"}
           </button>

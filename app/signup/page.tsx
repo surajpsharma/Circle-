@@ -23,7 +23,7 @@ export default function Signup() {
       },
     });
     setBusy(false);
-    if (error) setMsg(error.message);
+    if (error) setMsg(error.message.includes("Database error") ? "That username is taken. Try another." : error.message);
     else if (data.session) router.push("/profile");
     else setMsg("Check your email to confirm your account.");
   }
