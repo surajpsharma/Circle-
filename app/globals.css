@@ -20,3 +20,13 @@ article img { display: block; width: 100%; border-radius: 16px; margin: 8px 0; }
 .search { width: 100%; }
 .person { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
 .end { text-align: center; opacity: .7; }
+nav { gap: 10px; }
+.links { gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+article video { display: block; width: 100%; max-height: 70vh; border-radius: 16px; margin: 8px 0; background: #000; }
+.reels { height: calc(100dvh - 110px); overflow-y: auto; scroll-snap-type: y mandatory; }
+.reel { height: 100%; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+.reel video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; border-radius: 16px; }
+.reel-bar { display: flex; align-items: center; gap: 8px; }
+.reel-bar strong { flex: 1; }
+.reel-comments { max-height: 35%; overflow-y: auto; }
+progress { width: 100%; }

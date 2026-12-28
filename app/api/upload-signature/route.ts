@@ -18,11 +18,14 @@ export async function POST(req: Request) {
   const CLOUDINARY_API_KEY = clean(process.env.CLOUDINARY_API_KEY);
   const CLOUDINARY_API_SECRET = clean(process.env.CLOUDINARY_API_SECRET);
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
-    return Response.json({ error: "Photo uploads are not set up yet." }, { status: 503 });
+    return Response.json({ error: "Uploads are not set up yet." }, { status: 503 });
   }
 
+  const { kind } = await req.json().catch(() => ({ kind: "image" }));
+  const type = kind === "video" ? "video" : "image";
+
   const params: Record<string, string> = {
-    allowed_formats: "jpg,jpeg,png,webp",
+    allowed_formats: type === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp",
     folder: `circle/${data.user.id}`,
     timestamp: String(Math.floor(Date.now() / 1000)),
   };
@@ -30,7 +33,7 @@ export async function POST(req: Request) {
   const signature = createHash("sha1").update(toSign + CLOUDINARY_API_SECRET).digest("hex");
 
   return Response.json({
-    uploadUrl: `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${type}/upload`,
     fields: { ...params, api_key: CLOUDINARY_API_KEY, signature },
   });
 }
