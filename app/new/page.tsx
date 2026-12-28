@@ -4,6 +4,15 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
+/** Turns the browser's bare "Failed to fetch" into a message that names the step. */
+async function request(step: string, url: string, init: RequestInit) {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(`Network error while ${step}. Check your internet and try again.`);
+  }
+}
+
 export default function NewPost() {
   const router = useRouter();
   const userId = useUserId();
@@ -18,8 +27,13 @@ export default function NewPost() {
     setBusy(true);
     setMsg("");
     try {
+      // Read the photo first: Android cloud-backed files can fail halfway through an upload.
+      const photo = await file.arrayBuffer().then(
+        (data) => new Blob([data], { type: file.type }),
+        () => { throw new Error("Could not read this photo. Save it to your phone and pick it again."); }
+      );
       const { data: { session } } = await supabase().auth.getSession();
-      const signed = await fetch("/api/upload-signature", {
+      const signed = await request("preparing the upload", "/api/upload-signature", {
         method: "POST",
         headers: { authorization: `Bearer ${session?.access_token}` },
       });
@@ -28,8 +42,8 @@ export default function NewPost() {
 
       const body = new FormData();
       Object.entries(sig.fields as Record<string, string>).forEach(([k, v]) => body.append(k, v));
-      body.append("file", file);
-      const uploaded = await fetch(sig.uploadUrl, { method: "POST", body });
+      body.append("file", photo, file.name);
+      const uploaded = await request("uploading to Cloudinary", sig.uploadUrl, { method: "POST", body });
       const image = await uploaded.json();
       if (!uploaded.ok) throw new Error(image.error?.message ?? "Upload failed.");
 
