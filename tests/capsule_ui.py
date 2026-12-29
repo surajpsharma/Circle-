@@ -11,7 +11,8 @@ BASE = "http://localhost:3000"
 ME, FRIEND = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 iso = lambda d: (datetime.now(timezone.utc) + d).isoformat()
-inserted, added = [], []
+inserted, added, blocks = [], [], []
+state = {"admin": False, "blocked": False, "reason": None}
 user = {"id": ME, "aud": "authenticated", "role": "authenticated", "email": "me@test.invalid"}
 my_post = {"id": "p1", "author_id": ME, "image_url": "https://res.cloudinary.com/x/image/upload/v1/a.png", "media_type": "image",
            "caption": "my sealed photo", "created_at": iso(timedelta()), "opens_at": iso(timedelta(days=2, hours=3)),
@@ -27,6 +28,13 @@ def fake(route):
                       headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"})
     if req.method == "OPTIONS": return reply({})
     if "/auth/v1/" in url: return reply(user)
+    if "/rpc/my_status" in url: return reply(state)
+    if "/rpc/admin_stats" in url: return reply({"users": 5, "new_week": 5, "blocked": 0, "posts": 3, "messages": 12, "reports": 1, "support": 1})
+    if "/rpc/admin_users" in url: return reply([{"id": FRIEND, "username": "friend_user", "full_name": "", "email": "f@test.invalid",
+        "created_at": iso(timedelta()), "last_sign_in_at": None, "blocked": False, "reason": None, "admin": False, "posts": 1}])
+    if "/rpc/admin_set_block" in url:
+        blocks.append(req.post_data_json)
+        return reply(None)
     if "/rest/v1/circle_members" in url:
         if req.method == "POST":
             added.append(req.post_data_json)
@@ -106,5 +114,29 @@ with sync_playwright() as p:
     page.wait_for_url("**/feed")
     check("opens_at" not in inserted[1], "a normal post has no lock")
     check(inserted[0]["audience"] == "all" and inserted[1]["audience"] == "friends", "chosen audience is saved")
+    page.goto(BASE + "/admin")
+    page.wait_for_selector("text=Page not found")
+    check(page.locator(".stat").count() == 0, "a normal account gets no admin page")
+
+    state["admin"] = True
+    page.goto(BASE + "/admin")
+    page.wait_for_selector(".stat")
+    check("Open reports" in page.inner_text("main"), "admin sees the overview")
+    page.screenshot(path="/tmp/admin.png")
+    page.click(".admin-tabs >> text=Users")
+    page.once("dialog", lambda d: d.accept("spam"))
+    page.click("button:text-is('Block')")
+    page.wait_for_timeout(800)
+    check(blocks == [{"target": FRIEND, "block": True, "why": "spam"}], "admin can block with a reason")
+    page.screenshot(path="/tmp/users.png")
+
+    state.update(admin=False, blocked=True, reason="spam")
+    page.goto(BASE + "/feed")
+    page.wait_for_selector("text=Account blocked")
+    check(page.locator("article").count() == 0 and page.locator(".dock").count() == 0, "blocked account is shut out")
+    page.click("text=Contact Support")
+    page.wait_for_url("**/support")
+    page.wait_for_selector(".thread")
+    check("Account blocked" not in page.inner_text("main"), "blocked account can still reach support")
     check(not errors, f"no page errors {errors}")
     browser.close()

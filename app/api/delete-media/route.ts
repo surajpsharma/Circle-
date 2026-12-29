@@ -12,6 +12,9 @@ export async function POST(req: Request) {
   const { data } = await supabase.auth.getUser(token);
   if (!data.user) return new Response(null, { status: 401 });
 
+  const { data: status } = await supabase.rpc("my_status");
+  if (!status || status.blocked) return new Response(null, { status: 403 });
+
   const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "") ?? "";
   const cloud = clean(process.env.CLOUDINARY_CLOUD_NAME);
   const key = clean(process.env.CLOUDINARY_API_KEY);

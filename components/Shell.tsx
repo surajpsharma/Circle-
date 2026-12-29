@@ -26,6 +26,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       .then(({ data }) => setMe(data));
   }, [userId, path]);
 
+  const [status, setStatus] = useState<{ admin: boolean; blocked: boolean; reason: string | null } | null>(null);
+  useEffect(() => {
+    if (!userId) return setStatus(null);
+    supabase().rpc("my_status").then(({ data }) => setStatus(data));
+  }, [userId, path]);
+  const shut = !!userId && !!status?.blocked && path !== "/support" && path !== "/privacy";
+
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((_e, session) => setUserId(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
@@ -58,14 +65,27 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Link href={userId ? "/feed" : "/"} className="logo">circle</Link>
           {userId ? (
             <div className="actions">
+              {status?.admin && <Link href="/admin" className="pill">🛡</Link>}
               <Link href="/people" className="pill">⌕ Find</Link>
               <Link href="/activity" className="pill">✦ Pulse</Link>
             </div>
           ) : <Link href="/login" className="pill">Log in</Link>}
         </header>
       )}
-      <main>{children}</main>
-      {userId && !inRoom && (
+      <main>
+        {shut ? (
+          <div className="hero card">
+            <h1>Account blocked</h1>
+            {status?.reason && <p>{status.reason}</p>}
+            <p>If you think this is a mistake, write to Support.</p>
+            <div className="actions">
+              <Link href="/support" className="chip">Contact Support</Link>
+              <button className="ghost" onClick={() => supabase().auth.signOut().then(() => location.assign("/login"))}>Log out</button>
+            </div>
+          </div>
+        ) : children}
+      </main>
+      {userId && !inRoom && !status?.blocked && (
         <nav className="dock">
           {TABS.map((t) => (
             <Link key={t.href} href={t.href} className={path.startsWith(t.href) ? "active" : ""}>

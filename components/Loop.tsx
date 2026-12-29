@@ -4,6 +4,7 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Comments from "./Comments";
 import { audienceTag } from "@/lib/circles";
+import { report } from "@/lib/report";
 import { posterOf } from "@/lib/media";
 import { Post, usePost } from "@/lib/posts";
 
@@ -12,6 +13,7 @@ export default function Loop({ initial, userId, muted, onMute }: { initial: Post
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const [note, setNote] = useState("");
   if (gone) return null;
   const poster = posterOf(post.image_url);
 
@@ -36,13 +38,14 @@ export default function Loop({ initial, userId, muted, onMute }: { initial: Post
         <button onClick={() => setOpen(true)}><b>❝</b>{post.comments.length}</button>
         <button className={saved ? "on" : ""} onClick={() => toggle("saves")}><b>⚑</b>{saved ? "Kept" : "Keep"}</button>
         <button onClick={share}><b>↗</b>Share</button>
+        {post.author_id !== userId && <button onClick={async () => setNote(await report(post.author_id, post.id))}><b>⚠</b>Report</button>}
         <button onClick={onMute}><b>{muted ? "🔇" : "🔊"}</b>Sound</button>
       </div>
       <div className="loop-text">
         <Link href={`/u/${post.author.username}`}>@{post.author.username}</Link>
         {post.audience !== "all" && <span> · {audienceTag(post.audience)}</span>}
         {post.caption && <p>{post.caption}</p>}
-        {msg && <p>{msg}</p>}
+        {(note || msg) && <p>{note || msg}</p>}
       </div>
       {open && (
         <div className="sheet">

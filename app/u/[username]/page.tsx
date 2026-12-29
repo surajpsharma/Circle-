@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import CircleButtons from "@/components/CircleButtons";
+import { report } from "@/lib/report";
 import { photo, posterOf } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
@@ -122,6 +123,7 @@ export default function ProfilePage() {
             <>
               <button className={following ? "ghost" : ""} onClick={follow}>{following ? "Following" : "Follow"}</button>
               <button className="ghost" onClick={message}>Message</button>
+              <button className="ghost" onClick={async () => setMsg(await report(profile.id))}>Report</button>
             </>
           )}
         </div>

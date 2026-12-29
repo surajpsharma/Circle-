@@ -12,6 +12,11 @@ export async function POST(req: Request) {
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) return Response.json({ error: "Please log in." }, { status: 401 });
 
+  const asUser = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { global: { headers: { authorization: `Bearer ${token}` } } });
+  const { data: status } = await asUser.rpc("my_status");
+  if (!status || status.blocked) return Response.json({ error: "Your account cannot upload right now." }, { status: 403 });
+
   // Pasted values often carry stray spaces or quotes, which break the signature.
   const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "");
   const CLOUDINARY_CLOUD_NAME = clean(process.env.CLOUDINARY_CLOUD_NAME);

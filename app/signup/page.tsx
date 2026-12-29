@@ -35,6 +35,7 @@ export default function Signup() {
         <input name="username" placeholder="Username (a-z, 0-9, _)" pattern="[a-zA-Z0-9_]{3,20}" required />
         <input name="email" type="email" placeholder="Email" required />
         <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} required />
+        <p className="muted">Chats are not end-to-end encrypted. The admin can review content for safety. <Link href="/privacy">Privacy</Link></p>
         <button disabled={busy}>{busy ? "Please wait…" : "Sign up"}</button>
       </form>
       <p className="msg">{msg}</p>

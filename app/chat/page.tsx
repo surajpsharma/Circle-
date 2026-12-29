@@ -69,6 +69,8 @@ export default function Chats() {
       <h1>Talk</h1>
       <button onClick={() => setPicking(!picking)}>{picking ? "Close" : "New chat or group"}</button>
       <p className="msg">{msg}</p>
+      <Link href="/support" className="person"><span className="lifebuoy">🛟</span><div className="grow"><strong>Support</strong><span className="muted clip">Chat with the Circle admin</span></div></Link>
+      <p className="muted">The admin can review chats for safety. <Link href="/privacy">Read more</Link></p>
 
       {picking && (
         <>

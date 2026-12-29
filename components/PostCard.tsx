@@ -5,6 +5,7 @@ import Avatar from "./Avatar";
 import Comments from "./Comments";
 import { isLocked, openDate, timeLeft } from "@/lib/capsule";
 import { audienceTag } from "@/lib/circles";
+import { report } from "@/lib/report";
 import { photo, posterOf } from "@/lib/media";
 import { ago, Post, usePost } from "@/lib/posts";
 
@@ -12,6 +13,7 @@ export default function PostCard({ initial, userId }: { initial: Post; userId: s
   const { post, msg, gone, reload, remove, share, toggle, sparked, saved } = usePost(initial, userId);
   const [burst, setBurst] = useState(false);
   const lastTap = useRef(0);
+  const [note, setNote] = useState("");
   if (gone) return null;
 
   function tap() {
@@ -31,7 +33,9 @@ export default function PostCard({ initial, userId }: { initial: Post; userId: s
           <Link href={`/u/${post.author.username}`} className="name">@{post.author.username}</Link>
           <div className="muted">{ago(post.published_at)}{post.opens_at && !isLocked(post.opens_at) && " · ⏳ Capsule"}{post.audience !== "all" && ` · ${audienceTag(post.audience)}`}</div>
         </div>
-        {post.author_id === userId && <button className="link" onClick={remove}>Delete</button>}
+        {post.author_id === userId
+          ? <button className="link" onClick={remove}>Delete</button>
+          : <button className="link" onClick={async () => setNote(await report(post.author_id, post.id))}>Report</button>}
       </div>
       {isLocked(post.opens_at) && (
         <p className="sealed">🔒 Only you can see this. Opens in {timeLeft(post.opens_at!)} ({openDate(post.opens_at!)})</p>
@@ -51,7 +55,7 @@ export default function PostCard({ initial, userId }: { initial: Post; userId: s
       </div>
       {post.caption && <p className="comment">{post.caption}</p>}
       <Comments post={post} userId={userId} onChange={reload} preview={2} />
-      <p className="msg">{msg}</p>
+      <p className="msg">{note || msg}</p>
     </article>
   );
 }
