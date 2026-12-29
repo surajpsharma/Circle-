@@ -5,6 +5,7 @@
 **A social app where you choose which circle sees each post.**
 
 [![Test](https://github.com/surajpsharma/Circle-/actions/workflows/test.yml/badge.svg)](https://github.com/surajpsharma/Circle-/actions/workflows/test.yml)
+![License](https://img.shields.io/badge/license-MIT-green)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
@@ -86,6 +87,10 @@ Import the repository into Vercel and add the five variables from `.env.example`
 - [ ] Push notifications
 - [ ] Own email service for sign-up and password reset
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+
 ## License
 
-No license has been chosen yet, so all rights are reserved.
+[MIT](LICENSE)

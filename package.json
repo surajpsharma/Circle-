@@ -23,5 +23,6 @@
   "description": "A social app where you choose which circle sees each post.",
   "engines": {
     "node": ">=22"
-  }
+  },
+  "license": "MIT"
 }
