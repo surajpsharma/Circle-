@@ -1,4 +1,4 @@
-"""Clicks through Time Capsule on a phone-sized screen, with a fake Supabase and Cloudinary.
+"""Clicks through Time Capsule and Circles on a phone-sized screen, with a fake Supabase and Cloudinary.
 
 Build first:  NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npm run build
 Then:         npm start &  python3 tests/capsule_ui.py
@@ -11,12 +11,12 @@ BASE = "http://localhost:3000"
 ME, FRIEND = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 iso = lambda d: (datetime.now(timezone.utc) + d).isoformat()
-inserted = []
+inserted, added = [], []
 user = {"id": ME, "aud": "authenticated", "role": "authenticated", "email": "me@test.invalid"}
 my_post = {"id": "p1", "author_id": ME, "image_url": "https://res.cloudinary.com/x/image/upload/v1/a.png", "media_type": "image",
            "caption": "my sealed photo", "created_at": iso(timedelta()), "opens_at": iso(timedelta(days=2, hours=3)),
            "published_at": iso(timedelta(days=2)), "author": {"username": "me_user", "avatar_url": None},
-           "likes": [], "saves": [], "comments": []}
+           "likes": [], "saves": [], "comments": [], "audience": "family"}
 capsule = {"post_id": "p2", "opens_at": iso(timedelta(hours=5, minutes=20)), "author": {"username": "friend_user", "avatar_url": None}}
 
 def fake(route):
@@ -27,6 +27,11 @@ def fake(route):
                       headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"})
     if req.method == "OPTIONS": return reply({})
     if "/auth/v1/" in url: return reply(user)
+    if "/rest/v1/circle_members" in url:
+        if req.method == "POST":
+            added.append(req.post_data_json)
+            return reply([], 201)
+        return reply([])
     if "/rest/v1/capsules" in url: return reply([capsule])
     if "/rest/v1/posts" in url:
         if req.method == "POST":
@@ -35,6 +40,9 @@ def fake(route):
         if "id=eq.p2" in url: return reply([])
         return reply([my_post])
     if "/rest/v1/profiles" in url:
+        if "username=eq.friend_user" in url:
+            friend = {"id": FRIEND, "username": "friend_user", "full_name": "", "bio": "", "link": "", "avatar_url": None}
+            return reply(friend if one else [friend])
         me = {"id": ME, "username": "me_user", "avatar_url": None}
         return reply(me if one else [me])
     return reply([])
@@ -62,7 +70,14 @@ with sync_playwright() as p:
     page.wait_for_selector(".capsule")
     check("friend_user" in page.inner_text(".capsule") and "5h" in page.inner_text(".capsule"), "feed shows friend's countdown")
     check("Only you can see this" in page.inner_text("article"), "own capsule is marked sealed")
+    check("Family" in page.inner_text("article"), "post shows which circle it is for")
     page.screenshot(path="/tmp/feed.png")
+
+    page.goto(BASE + "/u/friend_user")
+    page.click("button:has-text('College')")
+    page.wait_for_selector("button:has-text('College ✓')")
+    check(added == [{"member_id": FRIEND, "kind": "college"}], "friend is added to a circle")
+    page.screenshot(path="/tmp/person.png")
 
     page.goto(BASE + "/p/p2")
     page.wait_for_selector(".capsule")
@@ -85,8 +100,11 @@ with sync_playwright() as p:
 
     page.goto(BASE + "/new")
     page.set_input_files("input[type=file]", files=[{"name": "a.png", "mimeType": "image/png", "buffer": PNG}])
-    page.click("button:has-text('Share')")
+    page.click("button:has-text('Friends')")
+    page.screenshot(path="/tmp/new.png", full_page=True)
+    page.click("form button:has-text('Share')")
     page.wait_for_url("**/feed")
     check("opens_at" not in inserted[1], "a normal post has no lock")
+    check(inserted[0]["audience"] == "all" and inserted[1]["audience"] == "friends", "chosen audience is saved")
     check(not errors, f"no page errors {errors}")
     browser.close()

@@ -4,6 +4,7 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Comments from "./Comments";
 import { isLocked, openDate, timeLeft } from "@/lib/capsule";
+import { audienceTag } from "@/lib/circles";
 import { photo, posterOf } from "@/lib/media";
 import { ago, Post, usePost } from "@/lib/posts";
 
@@ -28,7 +29,7 @@ export default function PostCard({ initial, userId }: { initial: Post; userId: s
         <Link href={`/u/${post.author.username}`}><Avatar name={post.author.username} url={post.author.avatar_url} /></Link>
         <div className="grow">
           <Link href={`/u/${post.author.username}`} className="name">@{post.author.username}</Link>
-          <div className="muted">{ago(post.published_at)}{post.opens_at && !isLocked(post.opens_at) && " · ⏳ Capsule"}</div>
+          <div className="muted">{ago(post.published_at)}{post.opens_at && !isLocked(post.opens_at) && " · ⏳ Capsule"}{post.audience !== "all" && ` · ${audienceTag(post.audience)}`}</div>
         </div>
         {post.author_id === userId && <button className="link" onClick={remove}>Delete</button>}
       </div>

@@ -125,3 +125,6 @@ main:has(.loops) { animation: none; }
 .capsules { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
 .capsule { flex: 0 0 132px; display: grid; justify-items: center; gap: 4px; padding: 12px 8px; border: 1px dashed var(--warm); border-radius: 22px; background: var(--card); color: var(--text); text-align: center; font-size: .8rem; }
 .capsule strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+.pick button { padding: 9px 13px; }

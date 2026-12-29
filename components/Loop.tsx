@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "./Avatar";
 import Comments from "./Comments";
+import { audienceTag } from "@/lib/circles";
 import { posterOf } from "@/lib/media";
 import { Post, usePost } from "@/lib/posts";
 
@@ -39,6 +40,7 @@ export default function Loop({ initial, userId, muted, onMute }: { initial: Post
       </div>
       <div className="loop-text">
         <Link href={`/u/${post.author.username}`}>@{post.author.username}</Link>
+        {post.audience !== "all" && <span> · {audienceTag(post.audience)}</span>}
         {post.caption && <p>{post.caption}</p>}
         {msg && <p>{msg}</p>}
       </div>

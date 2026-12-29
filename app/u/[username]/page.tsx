@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Avatar from "@/components/Avatar";
+import CircleButtons from "@/components/CircleButtons";
 import { photo, posterOf } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
@@ -114,6 +115,7 @@ export default function ProfilePage() {
           {mine ? (
             <>
               <Link href="/profile" className="chip">Edit profile</Link>
+              <Link href="/circles" className="chip">My Circles</Link>
               <button className="ghost" onClick={logout}>Log out</button>
             </>
           ) : (
@@ -124,6 +126,7 @@ export default function ProfilePage() {
           )}
         </div>
         <p className="msg">{msg}</p>
+        {!mine && <CircleButtons key={profile.id} memberId={profile.id} />}
       </div>
 
       {people && (

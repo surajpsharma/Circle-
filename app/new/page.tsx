@@ -2,6 +2,7 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { localInput, openDate } from "@/lib/capsule";
+import { CIRCLES } from "@/lib/circles";
 import { uploadMedia } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
@@ -16,6 +17,7 @@ export default function NewPost() {
   const [progress, setProgress] = useState(0);
   const [capsule, setCapsule] = useState(false);
   const [opensAt, setOpensAt] = useState("");
+  const [audience, setAudience] = useState("all");
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -43,7 +45,7 @@ export default function NewPost() {
     try {
       const { url, isVideo } = await uploadMedia(file, setProgress);
       const { error } = await supabase().from("posts")
-        .insert({ image_url: url, media_type: isVideo ? "video" : "image", caption, ...(opens && { opens_at: opens.toISOString() }) });
+        .insert({ image_url: url, media_type: isVideo ? "video" : "image", caption, audience, ...(opens && { opens_at: opens.toISOString() }) });
       if (error) throw new Error(error.message);
       router.push(isVideo && !opens ? "/reels" : "/feed");
     } catch (err) {
@@ -66,6 +68,14 @@ export default function NewPost() {
           <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={pick} disabled={busy} hidden />
         </label>
         <textarea name="caption" placeholder="Caption" rows={3} maxLength={2200} />
+        <div className="muted">Who can see this?</div>
+        <div className="pick">
+          {[{ id: "all", icon: "🌍", label: "Everyone" }, ...CIRCLES].map((c) => (
+            <button type="button" key={c.id} className={audience === c.id ? "" : "ghost"} aria-pressed={audience === c.id} disabled={busy} onClick={() => setAudience(c.id)}>
+              {c.icon} {c.label}
+            </button>
+          ))}
+        </div>
         <label className="switch">
           <input type="checkbox" checked={capsule} disabled={busy} onChange={(e) => {
             setCapsule(e.target.checked);
