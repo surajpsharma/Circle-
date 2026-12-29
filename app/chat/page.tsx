@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import { Conversation, CONVERSATION_SELECT, avatarOf, titleOf } from "@/lib/chat";
+import { MIN_SEARCH, searchTerm, startsWith } from "@/lib/search";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
@@ -42,9 +43,10 @@ export default function Chats() {
 
   useEffect(() => {
     if (!userId || !picking) return;
-    const term = search.toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const term = searchTerm(search);
+    if (term.length < MIN_SEARCH) return setPeople([]);
     supabase().from("profiles").select("id, username").neq("id", userId)
-      .ilike("username", `%${term}%`).order("username").limit(20)
+      .ilike("username", startsWith(term)).order("username").limit(20)
       .then(({ data }) => setPeople(data ?? []));
   }, [userId, picking, search]);
 
@@ -76,6 +78,7 @@ export default function Chats() {
         <>
           <p>Tap <strong>Message</strong> for one person, or <strong>Add</strong> people to make a group.</p>
           <input className="search" placeholder="Search username" value={search} onChange={(e) => setSearch(e.target.value)} />
+          {searchTerm(search).length < MIN_SEARCH && <p className="muted">Type a username to find someone.</p>}
           {people.map((p) => (
             <div key={p.id} className="person">
               <Avatar name={p.username} />

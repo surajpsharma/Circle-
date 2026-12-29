@@ -171,3 +171,9 @@ button.peek { position: absolute; right: 6px; top: 50%; translate: 0 -50%; paddi
 button.big { padding: 14px; font-size: 1.05rem; border-radius: 14px; }
 .terms { margin: 12px 0 0; text-align: center; font-size: .75rem; color: var(--muted); }
 .auth-foot { text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: 18px; }
+
+.suggest { margin: 0 0 16px; }
+.suggest > div { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0 4px; }
+.suggest-card { flex: 0 0 136px; display: grid; justify-items: center; gap: 8px; padding: 14px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; }
+.suggest-card .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+.suggest-card button { padding: 7px 16px; font-size: .85rem; }

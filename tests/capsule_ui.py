@@ -52,6 +52,8 @@ def fake(route):
             friend = {"id": FRIEND, "username": "friend_user", "full_name": "", "bio": "", "link": "", "avatar_url": None}
             return reply(friend if one else [friend])
         me = {"id": ME, "username": "me_user", "avatar_url": None}
+        if not one:
+            return reply([{"id": FRIEND, "username": "friend_user", "full_name": "", "avatar_url": None}])
         return reply(me if one else [me])
     return reply([])
 
@@ -79,7 +81,25 @@ with sync_playwright() as p:
     check("friend_user" in page.inner_text(".capsule") and "5h" in page.inner_text(".capsule"), "feed shows friend's countdown")
     check("Only you can see this" in page.inner_text("article"), "own capsule is marked sealed")
     check("Family" in page.inner_text("article"), "post shows which circle it is for")
-    page.screenshot(path="/tmp/feed.png")
+    page.wait_for_selector(".suggest-card")
+    check("friend_user" in page.inner_text(".suggest"), "feed suggests people")
+    page.screenshot(path="/tmp/feed.png", full_page=True)
+
+    page.goto(BASE + "/people")
+    page.wait_for_selector("input.search")
+    page.wait_for_timeout(800)
+    check(page.locator(".person").count() == 0, "search lists nobody before typing")
+    page.fill("input.search", "f")
+    page.wait_for_timeout(500)
+    check(page.locator(".person").count() == 0, "one letter is not enough")
+    page.fill("input.search", "fr")
+    page.wait_for_selector(".person")
+    check("friend_user" in page.inner_text(".person"), "typing finds the person")
+
+    page.goto(BASE + "/chat")
+    page.click("text=New chat or group")
+    page.wait_for_timeout(800)
+    check("friend_user" not in page.inner_text("main"), "new chat lists nobody before typing")
 
     page.goto(BASE + "/u/friend_user")
     page.click("button:has-text('College')")
