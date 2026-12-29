@@ -6,7 +6,7 @@ alter table private.admins enable row level security;
 alter table private.blocked enable row level security;
 alter table private.admin_log enable row level security;
 -- The only admin. Run after this account exists and has confirmed its email.
-insert into private.admins (user_id) select id from auth.users where lower(email) = 'surajsharma030805@gmail.com' and email_confirmed_at is not null;
+insert into private.admins (user_id) select id from auth.users where lower(email) = 'admin@example.com' -- change to your admin's email and email_confirmed_at is not null;
 
 create function private.is_admin() returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from private.admins where user_id = auth.uid()); $$;

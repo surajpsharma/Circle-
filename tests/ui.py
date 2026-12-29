@@ -1,7 +1,7 @@
-"""Clicks through Time Capsule and Circles on a phone-sized screen, with a fake Supabase and Cloudinary.
+"""Clicks through the app on a phone-sized screen, with a fake Supabase and Cloudinary.
 
 Build first:  NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npm run build
-Then:         npm start &  python3 tests/capsule_ui.py
+Then:         npm start &  python3 tests/ui.py
 """
 import base64, json, sys, time
 from datetime import datetime, timedelta, timezone

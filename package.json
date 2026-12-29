@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:ui": "python3 tests/ui.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
@@ -17,5 +19,9 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "typescript": "^7.1.2"
+  },
+  "description": "A social app where you choose which circle sees each post.",
+  "engines": {
+    "node": ">=22"
   }
 }

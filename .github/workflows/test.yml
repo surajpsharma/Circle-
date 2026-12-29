@@ -23,4 +23,4 @@ jobs:
       - run: |
           npm start &
           npx --yes wait-on http://localhost:3000
-          python tests/capsule_ui.py
+          python tests/ui.py
