@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import ChatMedia from "@/components/ChatMedia";
+import type { MediaType } from "@/lib/chatMedia";
 import SupportThread from "@/components/SupportThread";
 import { photo, posterOf } from "@/lib/media";
 import { ago } from "@/lib/posts";
@@ -9,7 +11,7 @@ import { useUserId } from "@/lib/useUserId";
 type User = { id: string; username: string; full_name: string; email: string; created_at: string; last_sign_in_at: string | null; blocked: boolean; reason: string | null; admin: boolean; posts: number };
 type AdminPost = { id: string; image_url: string; media_type: string; caption: string; audience: string; opens_at: string | null; created_at: string; username: string; comments: { id: string; body: string; username: string }[] };
 type Chat = { id: string; is_group: boolean; name: string | null; last_message_at: string; members: string; messages: number };
-type Message = { id: string; body: string; created_at: string; username: string };
+type Message = { id: string; body: string; media_url: string | null; media_type: MediaType | null; created_at: string; username: string };
 type Thread = { user_id: string; username: string; body: string; from_admin: boolean; created_at: string };
 type Report = { id: string; reason: string; status: string; created_at: string; post_id: string | null; target_user: string; reporter: string; target: string };
 type Log = { id: number; action: string; target: string; created_at: string };
@@ -168,10 +170,11 @@ function Messages({ chat, back }: { chat: Chat; back: () => void }) {
       <p className="muted">Opening this chat was recorded in the log.</p>
       <State data={data} error={error} />
       {data?.map((m) => (
-        <p key={m.id} className="comment">
+        <div key={m.id} className="comment">
           <strong>@{m.username}</strong> {m.body} <span className="muted">{ago(m.created_at)}</span>
           <button className="link" onClick={async () => { if (confirm("Delete this message for everyone?") && await run("admin_delete_message", { target: m.id })) await load(); }}>✕</button>
-        </p>
+          {m.media_url && m.media_type && <div><ChatMedia url={m.media_url} type={m.media_type} /></div>}
+        </div>
       ))}
     </>
   );

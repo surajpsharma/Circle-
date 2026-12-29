@@ -48,7 +48,7 @@ export default function SupportThread({ userId, asAdmin = false }: { userId: str
       <div className="thread">
         {list && !list.length && <p className="muted">{asAdmin ? "No messages." : "Write your problem here. The admin will reply in this chat."}</p>}
         {list?.map((m) => (
-          <div key={m.id} className={m.from_admin === asAdmin ? "bubble mine-s" : "bubble theirs-s"}>
+          <div key={m.id} className={m.from_admin === asAdmin ? "sbubble mine-s" : "sbubble theirs-s"}>
             {m.body}
             <small>{m.from_admin && !asAdmin ? "Support · " : ""}{ago(m.created_at)}</small>
           </div>

@@ -27,10 +27,11 @@ export async function POST(req: Request) {
   }
 
   const { kind } = await req.json().catch(() => ({ kind: "image" }));
-  const type = kind === "video" ? "video" : "image";
+  // Cloudinary stores audio as its "video" type.
+  const type = kind === "video" || kind === "audio" ? "video" : "image";
 
   const params: Record<string, string> = {
-    allowed_formats: type === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp",
+    allowed_formats: kind === "audio" ? "webm,mp4,m4a,ogg,mp3" : type === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp",
     folder: `circle/${data.user.id}`,
     timestamp: String(Math.floor(Date.now() / 1000)),
   };

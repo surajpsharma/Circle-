@@ -29,11 +29,12 @@ export async function POST(req: Request) {
   const [, type, publicId] = match;
 
   // Keep the file while a post or profile photo still uses it.
-  const [posts, avatars] = await Promise.all([
+  const [messages, posts, avatars] = await Promise.all([
+    supabase.from("messages").select("id", { count: "exact", head: true }).like("media_url", `%${publicId}.%`),
     supabase.from("posts").select("id", { count: "exact", head: true }).like("image_url", `%${publicId}.%`),
     supabase.from("profiles").select("id", { count: "exact", head: true }).like("avatar_url", `%${publicId}.%`),
   ]);
-  if (posts.error || avatars.error || posts.count || avatars.count) return new Response(null, { status: 409 });
+  if ([messages, posts, avatars].some((r) => r.error || r.count)) return new Response(null, { status: 409 });
 
   const params = { invalidate: "true", public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
   const signature = createHash("sha1")

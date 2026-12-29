@@ -18,8 +18,9 @@ async function authHeaders() {
 /** Uploads straight to Cloudinary with a signature from our server. */
 export async function uploadMedia(file: File, onProgress: (percent: number) => void = () => {}) {
   const isVideo = file.type.startsWith("video/");
+  const isAudio = file.type.startsWith("audio/");
   const limit = isVideo ? 100 : 10;
-  if (file.size > limit * 1024 * 1024) throw new Error(`${isVideo ? "Video" : "Photo"} must be under ${limit} MB.`);
+  if (file.size > limit * 1024 * 1024) throw new Error(`${isVideo ? "Video" : isAudio ? "Audio" : "Photo"} must be under ${limit} MB.`);
 
   // Read the file first: Android cloud-backed files can fail halfway through an upload.
   const blob = await file.arrayBuffer().then(
@@ -29,7 +30,7 @@ export async function uploadMedia(file: File, onProgress: (percent: number) => v
   const signed = await fetch("/api/upload-signature", {
     method: "POST",
     headers: await authHeaders(),
-    body: JSON.stringify({ kind: isVideo ? "video" : "image" }),
+    body: JSON.stringify({ kind: isVideo ? "video" : isAudio ? "audio" : "image" }),
   }).catch(() => { throw new Error("Network error while preparing the upload. Try again."); });
   const sig = await signed.json();
   if (!signed.ok) throw new Error(sig.error);
@@ -56,7 +57,7 @@ export async function uploadMedia(file: File, onProgress: (percent: number) => v
   const url = isVideo && result.bytes <= 40 * 1024 * 1024
     ? result.secure_url.replace("/upload/", "/upload/q_auto,vc_h264,w_720,c_limit/").replace(/\.(mov|webm)$/i, ".mp4")
     : result.secure_url;
-  return { url, isVideo };
+  return { url, isVideo, isAudio };
 }
 
 /** Removes my own file from Cloudinary after its post is deleted. */

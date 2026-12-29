@@ -1,17 +1,26 @@
 "use client";
-import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Avatar from "@/components/Avatar";
+import ChatMedia from "@/components/ChatMedia";
+import Composer from "@/components/Composer";
+import { MEDIA_LABEL, MediaType, REACTIONS } from "@/lib/chatMedia";
+import { deleteMedia } from "@/lib/media";
 import { Conversation, CONVERSATION_SELECT, avatarOf, titleOf } from "@/lib/chat";
 import { supabase } from "@/lib/supabase";
 import { useUserId } from "@/lib/useUserId";
 
-type Message = { id: string; sender_id: string; body: string; created_at: string; state?: "sending" | "failed" };
+type Message = {
+  id: string; sender_id: string; body: string; created_at: string;
+  media_url?: string | null; media_type?: MediaType | null; reply_to?: string | null;
+  reactions?: { user_id: string; emoji: string }[];
+  state?: "sending" | "failed";
+};
 type Member = Conversation["conversation_members"][number];
 
-const COLUMNS = "id, sender_id, body, created_at";
+const COLUMNS = "id, sender_id, body, created_at, media_url, media_type, reply_to, reactions:message_reactions(user_id, emoji)";
 const after = (seen: string | null, sent: string) => !!seen && new Date(seen) >= new Date(sent);
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
 
@@ -30,7 +39,8 @@ export default function ChatRoom() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [online, setOnline] = useState<string[]>([]);
   const [typing, setTyping] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [msg, setMsg] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const room = useRef<RealtimeChannel | null>(null);
@@ -56,6 +66,9 @@ export default function ChatRoom() {
     const channel = supabase().channel(`chat-${id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter },
         ({ new: row }) => setMessages((list) => merge(list, [row as Message])))
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" },
+        ({ old }) => setMessages((list) => list.filter((m) => m.id !== old.id)))
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => loadMessages())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_members", filter }, () => loadChat())
       .subscribe((status) => { if (status === "SUBSCRIBED") { loadChat(); loadMessages(); } });
     loadChat();
@@ -104,7 +117,11 @@ export default function ChatRoom() {
   async function deliver(message: Message) {
     setMessages((list) => merge(list, [{ ...message, state: "sending" }]));
     const { data, error } = await supabase().from("messages")
-      .insert({ id: message.id, conversation_id: id, body: message.body }).select(COLUMNS).single();
+      .insert({
+        id: message.id, conversation_id: id, body: message.body,
+        ...(message.media_url && { media_url: message.media_url, media_type: message.media_type }),
+        ...(message.reply_to && { reply_to: message.reply_to }),
+      }).select(COLUMNS).single();
     // 23505 means an earlier attempt did reach the server.
     if (error && error.code !== "23505") {
       setMessages((list) => merge(list, [{ ...message, state: "failed" }]));
@@ -112,20 +129,39 @@ export default function ChatRoom() {
     else loadMessages();
   }
 
-  function send(e: FormEvent) {
-    e.preventDefault();
-    const body = draft.trim();
-    if (!body || !userId) return;
-    setDraft("");
-    deliver({ id: crypto.randomUUID(), sender_id: userId, body, created_at: new Date().toISOString() });
+  function send(body: string, media?: { url: string; type: MediaType }) {
+    if (!userId) return;
+    deliver({
+      id: crypto.randomUUID(), sender_id: userId, body, created_at: new Date().toISOString(),
+      media_url: media?.url, media_type: media?.type, reply_to: replyTo?.id,
+    });
+    setReplyTo(null);
   }
 
-  function type(value: string) {
-    setDraft(value);
+  function typed() {
     if (Date.now() - lastTyping.current > 1500) {
       lastTyping.current = Date.now();
       room.current?.send({ type: "broadcast", event: "typing", payload: { user: userId } });
     }
+  }
+
+  async function react(m: Message, emoji: string) {
+    setSelected(null);
+    const same = m.reactions?.some((r) => r.user_id === userId && r.emoji === emoji);
+    const table = () => supabase().from("message_reactions");
+    let { error } = await table().delete().eq("message_id", m.id).eq("user_id", userId!);
+    if (!error && !same) ({ error } = await table().insert({ message_id: m.id, emoji }));
+    if (error) setMsg(error.message);
+    await loadMessages();
+  }
+
+  async function unsend(m: Message) {
+    if (!confirm("Delete this message for everyone?")) return;
+    const { error } = await supabase().from("messages").delete().eq("id", m.id);
+    if (error) return setMsg(error.message);
+    setSelected(null);
+    setMessages((list) => list.filter((x) => x.id !== m.id));
+    if (m.media_url) deleteMedia(m.media_url);
   }
 
   async function leave() {
@@ -144,6 +180,11 @@ export default function ChatRoom() {
     ? `${chat.conversation_members.length} members${here.length ? ` · ${here.length} here now` : ""}`
     : here.length ? "● here now" : "not in this chat";
   const lastMine = [...messages].reverse().find((m) => m.sender_id === userId && !m.state);
+
+  function quote(messageId: string) {
+    const original = messages.find((x) => x.id === messageId);
+    return original ? `${original.sender_id === userId ? "You" : "@" + nameOf(original.sender_id)}: ${original.body}` : "Earlier message";
+  }
 
   function tick(m: Message) {
     if (m.state === "sending") return <span title="Sending">🕓</span>;
@@ -184,15 +225,39 @@ export default function ChatRoom() {
               {newDay && <span className="day">{dayOf(m.created_at)}</span>}
               <div className={mine ? "line mine" : "line"}>
                 {!mine && (first ? <Avatar name={nameOf(m.sender_id)} size={28} /> : <span className="spacer" />)}
-                <div className="bubble">
+                <div className="bubble" onClick={(e) => {
+                  // Photos, videos and audio keep their own taps.
+                  if (!(e.target as HTMLElement).closest("a, video, audio") && !m.state) setSelected(selected === m.id ? null : m.id);
+                }}>
                   {!mine && chat.is_group && first && <span className="from">@{nameOf(m.sender_id)}</span>}
-                  <span>{m.body}</span>
+                  {m.reply_to && <span className="quote">{quote(m.reply_to)}</span>}
+                  {m.media_url && m.media_type && <ChatMedia url={m.media_url} type={m.media_type} />}
+                  {(!m.media_type || m.body !== MEDIA_LABEL[m.media_type]) && <span>{m.body}</span>}
                   <span className="meta">
+                    {!m.state && <button className="more" aria-label="Message options" onClick={(e) => { e.stopPropagation(); setSelected(selected === m.id ? null : m.id); }}>⋯</button>}
                     {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     {mine && tick(m)}
                   </span>
                 </div>
               </div>
+              {!!m.reactions?.length && (
+                <span className={mine ? "reactions mine" : "reactions"}>
+                  {[...new Set(m.reactions.map((r) => r.emoji))].map((x) => {
+                    const n = m.reactions!.filter((r) => r.emoji === x).length;
+                    return <button key={x} onClick={() => react(m, x)}>{x}{n > 1 && ` ${n}`}</button>;
+                  })}
+                </span>
+              )}
+              {selected === m.id && (
+                <div className={mine ? "menu mine" : "menu"}>
+                  <div>{REACTIONS.map((x) => <button key={x} className="emoji" onClick={() => react(m, x)}>{x}</button>)}</div>
+                  <div>
+                    <button onClick={() => { setReplyTo(m); setSelected(null); }}>↩ Reply</button>
+                    {!m.media_url && <button onClick={() => { navigator.clipboard.writeText(m.body); setSelected(null); }}>⧉ Copy</button>}
+                    {mine && <button onClick={() => unsend(m)}>🗑 Delete</button>}
+                  </div>
+                </div>
+              )}
               {m.state === "failed" && <button className="failed" onClick={() => deliver(m)}>Not sent. Tap to retry</button>}
               {m.id === lastMine?.id && i === messages.length - 1 && <span className="receipt">{receipt(m)}</span>}
             </Fragment>
@@ -203,10 +268,13 @@ export default function ChatRoom() {
 
       <div className="typing">{typing && typing !== userId ? `${nameOf(typing)} is typing…` : ""}</div>
       <p className="msg">{msg}</p>
-      <form className="row" onSubmit={send}>
-        <input value={draft} onChange={(e) => type(e.target.value)} placeholder="Message" maxLength={2000} autoComplete="off" />
-        <button disabled={!draft.trim()} aria-label="Send">➤</button>
-      </form>
+      {replyTo && (
+        <div className="replying">
+          <span className="grow clip">↩ {quote(replyTo.id)}</span>
+          <button className="link" onClick={() => setReplyTo(null)} aria-label="Cancel reply">✕</button>
+        </div>
+      )}
+      <Composer onText={send} onMedia={(url, type) => send(MEDIA_LABEL[type], { url, type })} onType={typed} />
     </div>
   );
 }

@@ -62,7 +62,7 @@ def check(ok, name):
     if not ok: sys.exit(1)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
     page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -158,6 +158,71 @@ with sync_playwright() as p:
     page.wait_for_url("**/support")
     page.wait_for_selector(".thread")
     check("Account blocked" not in page.inner_text("main"), "blocked account can still reach support")
+    # Chat room: text, emoji, file, voice, reaction, reply.
+    state.update(admin=False, blocked=False, reason=None)
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, permissions=["microphone"])
+    chat = ctx.new_page()
+    chat.on("pageerror", lambda e: errors.append(str(e)))
+    chat.add_init_script(f"localStorage.setItem('sb-mock-auth-token', {json.dumps(json.dumps(session))})")
+    member = lambda i, n: {"user_id": i, "last_delivered_at": None, "last_read_at": None, "profile": {"username": n, "avatar_url": None}}
+    room = {"id": "c1", "is_group": False, "name": None, "conversation_members": [member(ME, "me_user"), member(FRIEND, "friend_user")]}
+    history = [{"id": "m1", "sender_id": FRIEND, "body": "hello there", "created_at": iso(timedelta(minutes=-5)), "media_url": None, "media_type": None, "reply_to": None, "reactions": []}]
+    sent, reacted = [], []
+    def chat_fake(route):
+        req, url = route.request, route.request.url
+        head = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+        def reply(body): route.fulfill(body=json.dumps(body), content_type="application/json", headers=head)
+        if req.method == "OPTIONS": return reply({})
+        if "/rest/v1/conversations" in url: return reply(room)
+        if "/rest/v1/message_reactions" in url:
+            if req.method == "POST": reacted.append(req.post_data_json)
+            return reply([])
+        if "/rest/v1/messages" in url:
+            if req.method == "POST":
+                row = {"media_url": None, "media_type": None, "reply_to": None, "reactions": [], "sender_id": ME, "created_at": iso(timedelta()), **req.post_data_json}
+                sent.append(req.post_data_json); history.append(row)
+                return reply(row)
+            return reply(list(reversed(history)))
+        return fake(route)
+    ctx.route("https://mock.supabase.co/**", chat_fake)
+    ctx.route("https://res.cloudinary.com/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
+    ctx.route("**/api/upload-signature", lambda r: r.fulfill(content_type="application/json", body=json.dumps({"uploadUrl": "https://api.cloudinary.com/upload", "fields": {}})))
+    uploads = []
+    def cloud(route):
+        audio = b"voice." in (route.request.post_data_buffer or b"")
+        uploads.append(audio)
+        url = f"https://res.cloudinary.com/x/{'video' if audio else 'image'}/upload/v1/circle/{ME}/f.{'webm' if audio else 'png'}"
+        route.fulfill(content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"secure_url": url, "bytes": 70}))
+    ctx.route("https://api.cloudinary.com/**", cloud)
+    chat.goto(BASE + "/chat/c1")
+    chat.wait_for_selector(".bubble")
+    chat.click("button[aria-label=Emoji]")
+    chat.click(".emoji-grid button >> nth=1")
+    chat.click("button[aria-label=Send]")
+    chat.wait_for_timeout(500)
+    check(sent and sent[0]["body"] == "😂", "emoji message is sent")
+    chat.set_input_files(".composer input[type=file]", files=[{"name": "a.png", "mimeType": "image/png", "buffer": PNG}])
+    chat.wait_for_selector("img.chat-file")
+    check(sent[1]["media_type"] == "image" and sent[1]["body"] == "📷 Photo", "photo is sent")
+    chat.click("button[aria-label='Record voice message']")
+    chat.wait_for_selector(".recording")
+    chat.wait_for_timeout(1500)
+    chat.click("button[aria-label='Send voice message']")
+    chat.wait_for_selector("audio.chat-audio")
+    check(sent[2]["media_type"] == "audio" and chat.get_attribute("audio.chat-audio", "src").endswith(".mp3"), "voice message is recorded and sent")
+    chat.click("button[aria-label='Message options'] >> nth=0")
+    chat.screenshot(path="/tmp/chat.png")
+    chat.click(".menu button.emoji >> nth=0")
+    chat.wait_for_timeout(500)
+    check(reacted == [{"message_id": "m1", "emoji": "❤️"}], "reaction is saved")
+    chat.click("button[aria-label='Message options'] >> nth=0")
+    chat.click(".menu >> text=Reply")
+    chat.fill(".composer input:not([type=file])", "replying")
+    chat.click("button[aria-label=Send]")
+    chat.wait_for_selector(".quote")
+    check(sent[3]["reply_to"] == "m1" and "hello there" in chat.inner_text(".quote"), "reply quotes the message")
+    check(chat.evaluate("document.documentElement.scrollWidth <= innerWidth"), "chat fits the phone")
+
     visitor = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     visitor.on("pageerror", lambda e: errors.append(str(e)))
     visitor.emulate_media(color_scheme="dark", reduced_motion="reduce")
