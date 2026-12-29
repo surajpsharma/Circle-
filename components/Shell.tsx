@@ -60,7 +60,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {!inRoom && !immersive && !["/login", "/signup", "/forgot", "/reset"].includes(path) && (
+      {!inRoom && !immersive && !["/", "/login", "/signup", "/forgot", "/reset"].includes(path) && (
         <header>
           <Link href={userId ? "/feed" : "/"} className="logo">circle</Link>
           {userId ? (
