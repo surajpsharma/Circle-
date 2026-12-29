@@ -11,6 +11,8 @@ export type Post = {
   media_type: "image" | "video";
   caption: string;
   created_at: string;
+  opens_at: string | null; // Time Capsule
+  published_at: string;
   author: Author;
   likes: { user_id: string }[];
   saves: { user_id: string }[]; // only ever my own
@@ -18,7 +20,7 @@ export type Post = {
 };
 
 export const POST_SELECT =
-  "id, author_id, image_url, media_type, caption, created_at, author:profiles!posts_author_id_fkey(username, avatar_url), likes(user_id), saves(user_id), comments(id, user_id, body, created_at, author:profiles!comments_user_id_fkey(username))";
+  "id, author_id, image_url, media_type, caption, created_at, opens_at, published_at, author:profiles!posts_author_id_fkey(username, avatar_url), likes(user_id), saves(user_id), comments(id, user_id, body, created_at, author:profiles!comments_user_id_fkey(username))";
 
 export function ago(iso: string) {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);

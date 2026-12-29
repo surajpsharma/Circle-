@@ -16,7 +16,7 @@ export default function Loops() {
   useEffect(() => {
     if (!userId) return;
     supabase().from("posts").select(POST_SELECT).eq("media_type", "video")
-      .order("created_at", { ascending: false }).limit(20)
+      .order("published_at", { ascending: false }).limit(20)
       .then(({ data, error }) => {
         if (error) setMsg(error.message);
         else setLoops(data as unknown as Post[]);

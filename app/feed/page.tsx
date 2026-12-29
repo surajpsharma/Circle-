@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Capsules from "@/components/Capsules";
 import PostCard from "@/components/PostCard";
 import { Post, POST_SELECT } from "@/lib/posts";
 import { supabase } from "@/lib/supabase";
@@ -14,12 +15,14 @@ export default function Feed() {
   const [limit, setLimit] = useState(PAGE);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [msg, setMsg] = useState("");
+  const [opened, setOpened] = useState(0);
+  const refresh = useCallback(() => setOpened((n) => n + 1), []);
 
   useEffect(() => {
     if (!userId) return;
     let stale = false;
     (async () => {
-      let query = supabase().from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(limit);
+      let query = supabase().from("posts").select(POST_SELECT).order("published_at", { ascending: false }).limit(limit);
       if (tab === "following") {
         const { data } = await supabase().from("follows").select("following_id").eq("follower_id", userId);
         query = query.in("author_id", [userId, ...(data ?? []).map((f) => f.following_id)]);
@@ -30,7 +33,7 @@ export default function Feed() {
       else setPosts(data as unknown as Post[]);
     })();
     return () => { stale = true; };
-  }, [userId, tab, limit]);
+  }, [userId, tab, limit, opened]);
 
   function choose(next: "all" | "following") {
     if (next === tab) return;
@@ -46,6 +49,7 @@ export default function Feed() {
         <button className={tab === "following" ? "" : "ghost"} onClick={() => choose("following")}>My people</button>
       </div>
       <p className="msg">{msg}</p>
+      {userId && <Capsules userId={userId} onOpen={refresh} />}
       {!posts && <><div className="skeleton" /><div className="skeleton" /></>}
       {userId && posts?.map((p) => <PostCard key={p.id} initial={p} userId={userId} />)}
       {posts && !posts.length && <p className="end">Nothing here yet. <Link href="/people">Find people</Link> or <Link href="/new">share something</Link>.</p>}

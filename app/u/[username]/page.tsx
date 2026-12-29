@@ -57,7 +57,7 @@ export default function ProfilePage() {
         rows = ((data ?? []) as unknown as { post: Tile }[]).map((s) => s.post);
       } else {
         let query = supabase().from("posts").select("id, image_url, media_type")
-          .eq("author_id", profileId).order("created_at", { ascending: false }).limit(60);
+          .eq("author_id", profileId).order("published_at", { ascending: false }).limit(60);
         if (tab === "loops") query = query.eq("media_type", "video");
         rows = (await query).data ?? [];
       }
