@@ -2,6 +2,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import AuthShell, { Field } from "@/components/AuthShell";
 import { supabase } from "@/lib/supabase";
 
 export default function Login() {
@@ -19,21 +20,23 @@ export default function Login() {
       password: String(f.get("password")),
     });
     setBusy(false);
-    if (error) setMsg(error.message);
+    if (error) setMsg(
+      error.message === "Invalid login credentials" ? "Wrong email or password."
+        : error.message === "Email not confirmed" ? "Please open the link we emailed you first."
+        : error.message);
     else router.push("/feed");
   }
 
   return (
-    <>
-      <h1>Log in</h1>
+    <AuthShell title="Welcome back" subtitle="Log in to see what your circles shared."
+      footer={<>New to Circle? <Link href="/signup">Create account</Link></>}>
       <form onSubmit={onSubmit}>
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="password" type="password" placeholder="Password" required />
-        <button disabled={busy}>{busy ? "Please wait…" : "Log in"}</button>
+        <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
+        <Field label="Password" name="password" type="password" placeholder="Your password" autoComplete="current-password" required />
+        <Link href="/forgot" className="forgot">Forgot password?</Link>
+        <button className="big" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
       </form>
-      <p className="msg">{msg}</p>
-      <p><Link href="/forgot">Forgot password?</Link></p>
-      <p>New here? <Link href="/signup">Create account</Link></p>
-    </>
+      <p className="msg" role="alert">{msg}</p>
+    </AuthShell>
   );
 }

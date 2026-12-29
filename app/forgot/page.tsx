@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import AuthShell, { Field } from "@/components/AuthShell";
 import { supabase } from "@/lib/supabase";
 
 export default function Forgot() {
@@ -14,14 +15,13 @@ export default function Forgot() {
   }
 
   return (
-    <>
-      <h1>Forgot password</h1>
+    <AuthShell title="Forgot password?" subtitle="We will email you a link to set a new one."
+      footer={<Link href="/login">Back to log in</Link>}>
       <form onSubmit={onSubmit}>
-        <input name="email" type="email" placeholder="Email" required />
-        <button>Send reset link</button>
+        <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
+        <button className="big">Send reset link</button>
       </form>
-      <p className="msg">{msg}</p>
-      <p><Link href="/login">Back to log in</Link></p>
-    </>
+      <p className="msg" role="alert">{msg}</p>
+    </AuthShell>
   );
 }

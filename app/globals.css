@@ -146,3 +146,28 @@ main:has(.loops) { animation: none; }
 .thumb { width: 120px; border-radius: 12px; display: block; margin: 8px 0; }
 .admin .actions { flex-wrap: wrap; margin-top: 10px; }
 .admin { overflow-wrap: anywhere; }
+
+/* Sign-in pages */
+.auth { min-height: calc(100dvh - 120px); display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 20px 0; }
+.auth-brand { display: grid; justify-items: center; text-align: center; }
+.auth-brand p { margin: 2px 0 0; }
+.rings { display: flex; margin-bottom: 6px; }
+.rings i { width: 38px; height: 38px; margin: 0 -7px; border-radius: 50%; border: 4px solid var(--accent); }
+.rings i:nth-child(2) { border-color: #c45cc0; }
+.rings i:nth-child(3) { border-color: var(--warm); }
+.auth-logo { font-size: 2.6rem; font-weight: 900; letter-spacing: -2px; background: var(--glow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth-card { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: 24px 20px; box-shadow: 0 18px 45px #6d4aff1f; }
+.auth-card h1 { margin: 0; font-size: 1.5rem; }
+.auth-card h1 + p { margin: 6px 0 18px; }
+.auth form { gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field > span { font-size: .85rem; font-weight: 600; }
+.field > div { position: relative; display: flex; }
+.field input { width: 100%; min-width: 0; background: var(--bg); border-radius: 14px; padding: 13px 14px; }
+.field input[type=password], .field input[autocomplete$=password] { padding-right: 70px; }
+.field small { color: var(--muted); font-size: .75rem; }
+button.peek { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 6px 10px; background: none; color: var(--accent); font-size: .8rem; }
+.forgot { justify-self: end; margin-top: -6px; font-size: .85rem; }
+button.big { padding: 14px; font-size: 1.05rem; border-radius: 14px; }
+.terms { margin: 12px 0 0; text-align: center; font-size: .75rem; color: var(--muted); }
+.auth-foot { text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: 18px; }

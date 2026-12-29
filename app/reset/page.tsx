@@ -1,6 +1,8 @@
 "use client";
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AuthShell, { Field } from "@/components/AuthShell";
 import { supabase } from "@/lib/supabase";
 
 export default function Reset() {
@@ -16,13 +18,13 @@ export default function Reset() {
   }
 
   return (
-    <>
-      <h1>New password</h1>
+    <AuthShell title="New password" subtitle="Choose one you do not use elsewhere."
+      footer={<Link href="/login">Back to log in</Link>}>
       <form onSubmit={onSubmit}>
-        <input name="password" type="password" placeholder="New password (8+ characters)" minLength={8} required />
-        <button>Save password</button>
+        <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" hint="At least 8 characters" required />
+        <button className="big">Save password</button>
       </form>
-      <p className="msg">{msg}</p>
-    </>
+      <p className="msg" role="alert">{msg}</p>
+    </AuthShell>
   );
 }

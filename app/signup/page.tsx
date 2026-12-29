@@ -2,6 +2,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import AuthShell, { Field } from "@/components/AuthShell";
 import { supabase } from "@/lib/supabase";
 
 export default function Signup() {
@@ -29,17 +30,16 @@ export default function Signup() {
   }
 
   return (
-    <>
-      <h1>Create account</h1>
+    <AuthShell title="Create your account" subtitle="It takes less than a minute."
+      footer={<>Already have an account? <Link href="/login">Log in</Link></>}>
       <form onSubmit={onSubmit}>
-        <input name="username" placeholder="Username (a-z, 0-9, _)" pattern="[a-zA-Z0-9_]{3,20}" required />
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} required />
-        <p className="muted">Chats are not end-to-end encrypted. The admin can review content for safety. <Link href="/privacy">Privacy</Link></p>
-        <button disabled={busy}>{busy ? "Please wait…" : "Sign up"}</button>
+        <Field label="Username" name="username" placeholder="yourname" pattern="[a-zA-Z0-9_]{3,20}" autoComplete="username" autoCapitalize="none" spellCheck={false} hint="3 to 20 letters, numbers or _" required />
+        <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
+        <Field label="Password" name="password" type="password" placeholder="Create a password" minLength={8} autoComplete="new-password" hint="At least 8 characters" required />
+        <button className="big" disabled={busy}>{busy ? "Creating account…" : "Sign up"}</button>
       </form>
-      <p className="msg">{msg}</p>
-      <p>Have an account? <Link href="/login">Log in</Link></p>
-    </>
+      <p className="msg" role="alert">{msg}</p>
+      <p className="terms">By signing up you agree to our <Link href="/privacy">Privacy Policy</Link>.</p>
+    </AuthShell>
   );
 }
