@@ -24,7 +24,10 @@ export default function Signup() {
       },
     });
     setBusy(false);
-    if (error) setMsg(error.message.includes("Database error") ? "That username is taken. Try another." : error.message);
+    if (error) setMsg(
+      error.message.includes("Database error") ? "That username is taken. Try another."
+        : error.message.includes("rate limit") ? "Too many sign-ups right now. Please try again in an hour."
+        : error.message);
     else if (data.session) router.push("/profile");
     else setMsg("Check your email to confirm your account.");
   }
